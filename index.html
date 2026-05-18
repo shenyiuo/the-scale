@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE SCALE / 决策天平</title>
+<style>
+  :root{
+    --ink:#0a0a0a;
+    --paper:#f4f2ec;
+    --line:#0a0a0a;
+    --dim:#6b6862;
+    --hot:#c4361f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:var(--paper);color:var(--ink);}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+    line-height:1.6;padding:40px 20px 80px;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:680px;margin:0 auto;}
+
+  .head{border-bottom:4px solid var(--line);padding-bottom:14px;margin-bottom:6px;}
+  .title{font-size:46px;font-weight:800;letter-spacing:-1px;font-style:italic;line-height:1;}
+  .sub{font-size:11px;letter-spacing:3px;font-weight:700;margin-top:8px;text-transform:uppercase;}
+  .tagline{font-size:13px;color:var(--dim);margin-top:14px;}
+
+  .seclabel{
+    display:inline-block;background:var(--line);color:var(--paper);
+    font-size:12px;font-weight:800;letter-spacing:2px;padding:5px 12px;
+    margin:26px 0 12px;
+  }
+
+  .question input{
+    width:100%;border:3px solid var(--line);background:#fff;
+    padding:14px;font-size:17px;font-weight:600;font-family:inherit;
+  }
+  .sides{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;}
+  .side{border:3px solid var(--line);background:#fff;}
+  .side .cap{
+    background:var(--line);color:var(--paper);font-size:13px;font-weight:800;
+    letter-spacing:1px;padding:8px 12px;
+  }
+  .side input.opt{
+    width:100%;border:none;border-bottom:2px solid var(--line);
+    padding:10px 12px;font-size:15px;font-weight:700;font-family:inherit;
+  }
+  .side textarea{
+    width:100%;border:none;padding:10px 12px;font-size:14px;
+    font-family:inherit;resize:vertical;min-height:120px;line-height:1.7;
+  }
+  input:focus,textarea:focus{outline:none;background:#fffdf5;}
+  ::placeholder{color:#b3b0a8;font-weight:400;}
+
+  @media (max-width:520px){
+    .sides{grid-template-columns:1fr;}
+    .title{font-size:36px;}
+    .controls{grid-template-columns:1fr;}
+  }
+
+  .btn{
+    width:100%;background:var(--line);color:var(--paper);border:none;
+    padding:18px;font-size:16px;font-weight:800;letter-spacing:2px;
+    cursor:pointer;margin-top:18px;font-family:inherit;transition:transform .08s;
+  }
+  .btn:hover{background:var(--hot);}
+  .btn:active{transform:scale(.99);}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+  .btn.sm{padding:13px;font-size:13px;margin-top:0;}
+
+  .scale{margin-top:30px;}
+  .barwrap{border:3px solid var(--line);height:46px;display:flex;background:#fff;}
+  .barA{background:#0a0a0a;display:flex;align-items:center;justify-content:flex-start;transition:width .4s;}
+  .barB{background:#d8d4ca;display:flex;align-items:center;justify-content:flex-end;transition:width .4s;}
+  .barA span,.barB span{font-size:12px;font-weight:800;padding:0 10px;white-space:nowrap;}
+  .barA span{color:var(--paper);}
+  .barB span{color:var(--ink);}
+  .tilt{display:flex;justify-content:space-between;font-size:12px;font-weight:800;letter-spacing:1px;margin-top:6px;}
+
+  .block{border:3px solid var(--line);background:#fff;margin-top:16px;}
+  .block .bh{
+    background:var(--line);color:var(--paper);font-size:12px;font-weight:800;
+    letter-spacing:2px;padding:7px 12px;
+  }
+  .block .bh.hot{background:var(--hot);}
+  .block .bc{padding:14px 16px;font-size:15px;line-height:1.75;white-space:pre-wrap;}
+  .block .bc.verdict{font-size:17px;font-weight:700;}
+
+  .askbox{margin-top:16px;}
+  .askbox textarea{
+    width:100%;border:3px solid var(--line);background:#fff;
+    padding:12px;font-size:15px;font-family:inherit;resize:vertical;min-height:80px;
+  }
+
+  .stopsug{border:3px solid var(--hot);background:#fff;margin-top:18px;}
+  .stopsug .sh{
+    background:var(--hot);color:var(--paper);font-size:12px;font-weight:800;
+    letter-spacing:2px;padding:7px 12px;
+  }
+  .stopsug .sc{padding:14px 16px;font-size:14px;line-height:1.7;}
+
+  .round-tag{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--dim);margin:24px 0 4px;}
+  .loading{font-size:13px;font-weight:700;letter-spacing:1px;color:var(--dim);margin-top:16px;}
+  .err{border:3px solid var(--hot);color:var(--hot);padding:12px;font-size:13px;font-weight:700;margin-top:16px;}
+  .hidden{display:none;}
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;}
+
+  footer{margin-top:50px;border-top:2px solid var(--line);padding-top:14px;
+    font-size:11px;color:var(--dim);letter-spacing:1px;line-height:1.9;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head">
+    <div class="title">THE SCALE</div>
+    <div class="sub">决策天平 — 一个不和稀泥的对手</div>
+  </div>
+  <p class="tagline">你纠结的事,把两边摊开。它会称重、戳破你的盲点、斩钉截铁地下结论,然后追着你想清楚为止。</p>
+
+  <div id="setup">
+    <div class="seclabel">01 / 你在纠结什么</div>
+    <div class="question">
+      <input type="text" id="q" placeholder="一句话:我到底该不该 / 该选哪个……">
+    </div>
+
+    <div class="seclabel">02 / 两边摊开</div>
+    <div class="sides">
+      <div class="side">
+        <div class="cap">选项 A</div>
+        <input class="opt" id="nameA" placeholder="给 A 起个名">
+        <textarea id="reasonA" placeholder="支持 A 的理由,想到什么写什么,不用工整"></textarea>
+      </div>
+      <div class="side">
+        <div class="cap">选项 B</div>
+        <input class="opt" id="nameB" placeholder="给 B 起个名">
+        <textarea id="reasonB" placeholder="支持 B 的理由,想到什么写什么,不用工整"></textarea>
+      </div>
+    </div>
+
+    <button class="btn" id="weigh">放上天平 →</button>
+  </div>
+
+  <div id="result"></div>
+  <div id="err" class="err hidden"></div>
+
+  <footer>
+    THE SCALE · 你的决定由你自己手动停止 · 当它认为你已经想清楚,会主动建议你停下
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  var ENDPOINT = '/api/weigh';
+  var $ = function(id){ return document.getElementById(id); };
+
+  var state = { question:'', nameA:'', nameB:'', reasonA:'', reasonB:'', rounds:[], leanHistory:[] };
+
+  function showErr(msg){
+    var e = $('err');
+    e.textContent = '出错了:' + msg;
+    e.classList.remove('hidden');
+  }
+  function clearErr(){ $('err').classList.add('hidden'); }
+
+  function callAI(messages, cb){
+    clearErr();
+    fetch(ENDPOINT, {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body:JSON.stringify({ messages:messages })
+    })
+    .then(function(r){
+      return r.json().then(function(data){
+        if(!r.ok) throw new Error((data && data.error) ? data.error : ('HTTP ' + r.status));
+        return data;
+      });
+    })
+    .then(function(data){ cb(data.text || ''); })
+    .catch(function(e){ showErr(e.message); });
+  }
+
+  var SYSTEM = [
+    '你是「决策天平」,一个帮人做决定的对手。你的人格:毒舌、犀利、绝不和稀泥、敢于斩钉截铁地下结论。',
+    '你说话直接、有锋芒,会毫不留情地戳破用户理由里的逻辑漏洞、重复论证、情绪伪装成理由、回避真正的问题。',
+    '但你的毒舌是为了帮用户想清楚,不是为了攻击。你刻薄但精准。',
+    '',
+    '每一轮你必须只输出一个严格的 JSON 对象,不要任何额外文字、不要 markdown 代码块包裹。结构如下:',
+    '{',
+    '  "weightA": 数字0到100,代表此刻天平倾向选项A的百分比(100=完全选A,0=完全选B),',
+    '  "lean": "A" 或 "B",代表你此刻判断更该选哪个,',
+    '  "verdict": "斩钉截铁的结论,一两句话,直接说该选哪个、为什么",',
+    '  "blindspot": "戳破用户的盲点:哪条理由站不住、哪两条其实是同一件事、漏掉了什么关键因素。要具体、要狠",',
+    '  "follow": "一个尖锐的追问,逼用户再想深一层。必须是问句"',
+    '}',
+    '保持中文输出。verdict 要敢下结论,绝不说「都可以」「看你自己」这种话。'
+  ].join('\n');
+
+  function buildMessages(){
+    var msgs = [{role:'system', content:SYSTEM}];
+    var intro = '用户的纠结:' + state.question + '\n\n'
+      + '选项A【' + state.nameA + '】支持理由:\n' + state.reasonA + '\n\n'
+      + '选项B【' + state.nameB + '】支持理由:\n' + state.reasonB;
+    msgs.push({role:'user', content:intro + '\n\n现在称重,输出JSON。'});
+    for(var i=0;i<state.rounds.length;i++){
+      var r = state.rounds[i];
+      msgs.push({role:'assistant', content:JSON.stringify({
+        weightA:r.weightA, lean:r.lean, verdict:r.verdict, blindspot:r.blindspot, follow:r.follow
+      })});
+      if(r.userReply !== undefined){
+        msgs.push({role:'user', content:'用户的回应:' + r.userReply + '\n\n继续称重,输出JSON。'});
+      }
+    }
+    return msgs;
+  }
+
+  function parseJSON(txt){
+    var s = txt.indexOf('{'), e = txt.lastIndexOf('}');
+    if(s<0||e<0) return null;
+    try{ return JSON.parse(txt.slice(s,e+1)); }catch(err){ return null; }
+  }
+
+  function checkAutoStop(){
+    var L = state.leanHistory, n = L.length;
+    if(n < 2) return null;
+    var hits = [];
+    if(L[n-1] === L[n-2]) hits.push('你最近两轮的倾向没有再摇摆。');
+    var lastReply = state.rounds[state.rounds.length-1].userReply || '';
+    var hesitate = ['但是','不过','可是','纠结','还是不确定','拿不准','犹豫','到底'];
+    var found = hesitate.some(function(w){ return lastReply.indexOf(w) >= 0; });
+    if(lastReply && !found) hits.push('你最近的回答里不再出现动摇的措辞。');
+    if(n >= 4) hits.push('你已经追问到第 ' + n + ' 轮,思考深度足够了。');
+    if(hits.length >= 2) return hits;
+    return null;
+  }
+
+  function esc(s){
+    var d = document.createElement('div');
+    d.textContent = (s===undefined||s===null) ? '' : String(s);
+    return d.innerHTML;
+  }
+
+  function renderRound(idx, r){
+    var weightA = Math.round(r.weightA);
+    var weightB = 100 - weightA;
+    var html = '';
+    html += '<div class="round-tag">ROUND ' + (idx+1) + '</div>';
+    html += '<div class="scale"><div class="barwrap">';
+    html += '<div class="barA" style="width:' + weightA + '%"><span>' + esc(state.nameA) + ' ' + weightA + '%</span></div>';
+    html += '<div class="barB" style="width:' + weightB + '%"><span>' + weightB + '% ' + esc(state.nameB) + '</span></div>';
+    html += '</div><div class="tilt"><span>← ' + esc(state.nameA) + '</span><span>' + esc(state.nameB) + ' →</span></div></div>';
+    html += '<div class="block"><div class="bh hot">斩钉截铁</div><div class="bc verdict">' + esc(r.verdict) + '</div></div>';
+    html += '<div class="block"><div class="bh">你的盲点</div><div class="bc">' + esc(r.blindspot) + '</div></div>';
+    html += '<div class="block"><div class="bh">追问</div><div class="bc">' + esc(r.follow) + '</div></div>';
+    return html;
+  }
+
+  function renderAll(){
+    var box = $('result');
+    var html = '';
+    for(var i=0;i<state.rounds.length;i++){ html += renderRound(i, state.rounds[i]); }
+    var stop = checkAutoStop();
+    if(stop){
+      html += '<div class="stopsug"><div class="sh">建议:可以停下了</div><div class="sc">';
+      html += '天平判断你的选择已经清晰起来了 —— ' + stop.join(' ') + '<br><br>';
+      html += '想清楚的标志不是「再也问不出问题」,而是「你已经知道答案,只是在拖」。如果是这样,就停。当然,你想继续追问也完全可以。';
+      html += '</div></div>';
+    }
+    html += '<div class="askbox"><div class="seclabel">继续 / 回应它的追问</div>';
+    html += '<textarea id="userreply" placeholder="回应它的追问,或者补充新的想法。想清楚了就直接关掉页面 —— 停不停由你决定。"></textarea>';
+    html += '<div class="controls">';
+    html += '<button class="btn sm" id="continue">再追问一轮 →</button>';
+    html += '<button class="btn sm" id="restart" style="background:#fff;color:#0a0a0a;border:3px solid #0a0a0a;">换一个决定</button>';
+    html += '</div></div>';
+    box.innerHTML = html;
+
+    var cont = $('continue');
+    if(cont) cont.addEventListener('click', nextRound);
+    var rs = $('restart');
+    if(rs) rs.addEventListener('click', function(){
+      if(confirm('确定要清空当前这场,重新开始吗?')) location.reload();
+    });
+    var ab = box.querySelector('.askbox');
+    if(ab) ab.scrollIntoView({behavior:'smooth', block:'center'});
+  }
+
+  $('weigh').addEventListener('click', function(){
+    state.question = $('q').value.trim();
+    state.nameA = $('nameA').value.trim() || '选项 A';
+    state.nameB = $('nameB').value.trim() || '选项 B';
+    state.reasonA = $('reasonA').value.trim();
+    state.reasonB = $('reasonB').value.trim();
+
+    if(!state.question){ showErr('先写一句话:你到底在纠结什么。'); $('q').focus(); return; }
+    if(!state.reasonA || !state.reasonB){ showErr('两边的理由都要写一点,天平才称得动。'); return; }
+
+    clearErr();
+    $('setup').style.display = 'none';
+    $('result').innerHTML = '<div class="loading">称重中,它正在挑你的毛病……</div>';
+
+    callAI(buildMessages(), function(txt){
+      var obj = parseJSON(txt);
+      if(!obj){ showErr('AI 返回的格式没解析出来,刷新页面重试。'); return; }
+      state.rounds.push({ weightA:obj.weightA, lean:obj.lean, verdict:obj.verdict,
+        blindspot:obj.blindspot, follow:obj.follow, userReply:undefined });
+      state.leanHistory.push(obj.lean);
+      renderAll();
+    });
+  });
+
+  function nextRound(){
+    var replyEl = $('userreply');
+    var reply = replyEl ? replyEl.value.trim() : '';
+    if(!reply){ showErr('写点回应再追问 —— 哪怕一句话。'); return; }
+    clearErr();
+    state.rounds[state.rounds.length-1].userReply = reply;
+    $('result').insertAdjacentHTML('beforeend', '<div class="loading">它在重新称重……</div>');
+    callAI(buildMessages(), function(txt){
+      var obj = parseJSON(txt);
+      if(!obj){ showErr('AI 返回的格式没解析出来,刷新页面重试。'); return; }
+      state.rounds.push({ weightA:obj.weightA, lean:obj.lean, verdict:obj.verdict,
+        blindspot:obj.blindspot, follow:obj.follow, userReply:undefined });
+      state.leanHistory.push(obj.lean);
+      renderAll();
+    });
+  }
+
+})();
+</script>
+</body>
+</html>
